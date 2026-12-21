@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>رازهای مدرسه سما</title>
+<meta name="claude:search" content="بازی سه‌بعدی ترسناک و طنز فارسی اول‌شخص با Three.js. بازیکن دانش‌آموز جدید مدرسه سماست، کلید و سرنخ پیدا می‌کند، از مدیر فرار می‌کند و وارد زیرزمین می‌شود. کنترل لمسی و کیبورد دارد. شبیه بازی‌های ترسناک مدرسه‌ای.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Vazirmatn,Tahoma,sans-serif;color:#eee;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%}
+.ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(5,5,10,.92);z-index:20;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);overflow:auto;text-align:center}
+.ov.on{display:flex}
+h1{margin:0 0 8px;font-size:30px;color:#e8c36a;text-shadow:0 0 14px #a00}
+button{font:inherit;color:#fff;background:#3a2a2a;border:2px solid #8a5a3a;border-radius:12px;padding:12px 22px;min-width:220px;font-size:17px}
+button:disabled{opacity:.35}
+button:active{background:#6a3a2a}
+label{display:flex;gap:10px;align-items:center;justify-content:space-between;width:260px;font-size:15px}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}
+#obj{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:10px;max-width:46%;background:#0009;padding:6px 10px;border-radius:8px;font-size:13px}
+#inv{position:absolute;top:calc(env(safe-area-inset-top) + 70px);right:10px;font-size:12px;color:#e8c36a;background:#0007;padding:4px 8px;border-radius:8px}
+#mm{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:10px;background:#0008;border-radius:6px}
+#sub{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);left:50%;transform:translateX(-50%);max-width:70%;text-align:center;background:#000d;padding:12px 18px;border-radius:12px;font-size:17px;display:none;pointer-events:auto;cursor:pointer;border:1px solid #e8c36a66}
+#pr{position:absolute;top:60%;left:50%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-size:15px;display:none;color:#e8c36a}
+#dot{position:absolute;top:50%;left:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff6}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;z-index:6}
+#vg{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 45%,#000d 100%)}
+#red{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 30%,#a00c 100%);opacity:0;transition:opacity .4s}
+#ttl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#e8c36a;text-shadow:0 0 12px #a00;z-index:9;pointer-events:none;opacity:0;transition:opacity 1.2s;text-align:center;background:#000b}
+#warn{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 70px);left:50%;transform:translateX(-50%);z-index:8;color:#ff4a4a;font-weight:700;font-size:22px;text-shadow:0 0 8px #000;display:none;pointer-events:none;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.4}}
+#ch{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:15;background:#000a;text-align:center;padding:16px}
+#chq{max-width:420px;font-size:20px;margin-bottom:6px}
+#zn{position:absolute;top:calc(env(safe-area-inset-top) + 116px);left:10px;font-size:13px;background:#0008;padding:3px 9px;border-radius:8px}
+#sbw{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);width:110px;height:7px;background:#0008;border-radius:4px;overflow:hidden}
+#stb{height:100%;width:100%;background:#e8c36a}
+#mm{border:1px solid #fff4}
+#tc{position:fixed;inset:0;display:none;z-index:7;pointer-events:none}
+#jb{position:absolute;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid #fff5;display:none}
+#jk{position:absolute;width:50px;height:50px;left:30px;top:30px;border-radius:50%;background:#fff6}
+.tb{position:absolute;pointer-events:auto;min-width:0;width:64px;height:64px;padding:0;border-radius:50%;font-size:14px;background:#2228;border-color:#fff6}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="dot"></div><div id="obj"></div><div id="inv"></div><canvas id="mm" width="90" height="100"></canvas><div id="pr"></div><div id="zn"></div><div id="sbw"><div id="stb"></div></div><div id="sub"></div></div>
+<div id="fade"></div><div id="vg"></div><div id="red"></div><div id="ttl"></div><div id="warn"></div><div id="ch"><div id="chq"></div><button id="ch1">آره، میام</button><button id="ch2">نه، نمیام</button></div>
+<div id="tc"><div id="jb"><div id="jk"></div></div>
+<button class="tb" id="bI" style="right:calc(env(safe-area-inset-right) + 24px);bottom:calc(env(safe-area-inset-bottom) + 90px);width:80px;height:80px;background:#6a3a2add">تعامل</button>
+<button class="tb" id="bR" style="right:calc(env(safe-area-inset-right) + 120px);bottom:calc(env(safe-area-inset-bottom) + 30px)">بدو</button>
+<button class="tb" id="bC" style="right:calc(env(safe-area-inset-right) + 24px);bottom:calc(env(safe-area-inset-bottom) + 10px);height:56px;width:56px">خم</button>
+<button class="tb" id="bS" style="right:calc(env(safe-area-inset-right) + 24px);bottom:calc(env(safe-area-inset-bottom) + 185px)">سُر</button>
+<button class="tb" id="bP" style="left:calc(env(safe-area-inset-left) + 110px);top:calc(env(safe-area-inset-top) + 8px);width:44px;height:44px">⏸</button></div>
+
+<div class="ov on" id="menu"><h1>رازهای مدرسه سما</h1><div style="opacity:.7;margin-bottom:10px">فصل ۱: دانش‌آموز جدید</div>
+<button id="mS">شروع بازی</button><button id="mC">ادامه بازی</button><button data-go="chs">انتخاب فصل</button><button data-go="set">تنظیمات</button><button data-go="cred">اعتبار سازندگان</button></div>
+<div class="ov" id="set"><h1>تنظیمات</h1>
+<label>کیفیت گرافیک<select id="q"><option value="0">کم</option><option value="1" selected>متوسط</option><option value="2">زیاد</option></select></label>
+<label>صدا<input type="range" id="vol" min="0" max="1" step=".05" value=".6"></label>
+<label>حساسیت دوربین<input type="range" id="sens" min=".4" max="2.5" step=".1" value="1"></label>
+<button data-go="back">بازگشت</button></div>
+<div class="ov" id="chs"><h1>انتخاب فصل</h1><button id="c1">۱. دانش‌آموز جدید</button>
+<button disabled>۲. راز کلاس ۱۱/۵ (به‌زودی)</button><button disabled>۳. نقشه عجیب معلم جغرافیا (به‌زودی)</button><button disabled>۴. تعقیب در راهرو (به‌زودی)</button><button disabled>۵. راز آقای مجیدی (به‌زودی)</button><button disabled>۶. زیرزمین مدرسه (به‌زودی)</button><button disabled>۷. حقیقت منصور (به‌زودی)</button><button data-go="back">بازگشت</button></div>
+<div class="ov" id="cred"><h1>اعتبار</h1><p>ایده و داستان: شما<br>ساخته‌شده با Three.js و Claude</p><button data-go="back">بازگشت</button></div>
+<div class="ov" id="pause"><h1>توقف</h1><div style="font-size:13px;opacity:.7;max-width:300px">WASD حرکت · Shift دویدن · Space سر خوردن (هنگام دویدن) · C خم شدن · E تعامل / رد کردن متن (یا ضربه روی متن) · M نقشه</div><button id="pR">ادامه</button><button id="pS">تنظیمات</button><button id="pM">منوی اصلی</button></div>
+<div class="ov" id="end"><h1>پایان فصل اول</h1><p style="max-width:420px">مدارک را پیدا کردی… اما کسی در تاریکی زیرزمین زمزمه کرد: «حقیقت درباره منصور، هنوز شروع نشده.»</p><button id="eM">بازگشت به منو</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=Math.random;
+const S={q:0,inv:[],sens:1,vol:.6,qual:1,seen:0};
+const P={x:0,z:14,yaw:0,pitch:0,crouch:0,run:0,bob:0,sl:0,cd:0,sf:0,sr:0,st:1};let lF=0,lR=0,lL=0,hbT=0;
+let state='menu',prev='menu',touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const OBJ=['با پارسا در کلاس ۱۱/۵ صحبت کن','با معلم جغرافیا حرف بزن','کلید دفتر مدیر را در حیاط پیدا کن','وارد دفتر مدیر شو و کلید زیرزمین را بردار','به انبار برو و در زیرزمین را باز کن','مدارک را در زیرزمین پیدا کن','فصل تمام شد!'];
+// ---- audio
+let AC,mg;
+function au(){if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();mg.gain.value=S.vol;mg.connect(AC.destination)}
+function tone(f,d,t='sine',v=.3,f2){if(!AC)return;const n=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(mg);o.start();o.stop(n+d)}
+const sting=()=>tone(500,.5,'triangle',.1,120),creak=()=>tone(210,.4,'sawtooth',.1,110),bell=()=>{tone(880,1.4);setTimeout(()=>tone(880,1.4),500)};
+// ---- three
+const cv=$('c'),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(72,1,.1,200);cam.rotation.order='YXZ';scene.add(cam);
+scene.background=new THREE.Color(0x05070d);scene.fog=new THREE.Fog(0x020307,2,26);
+scene.add(new THREE.AmbientLight(0x3a4560,.75));
+const moon=new THREE.DirectionalLight(0x6677aa,.35);moon.position.set(5,20,20);scene.add(moon);
+const spot=new THREE.SpotLight(0xffe8c0,2.2,22,.5,.6);cam.add(spot,spot.target);spot.target.position.set(0,0,-1);
+const HL=[-12,0,12].map(x=>{const l=new THREE.PointLight(0xffe0a0,.9,15);l.position.set(x,2.8,0);scene.add(l);return l});
+function setQ(){ren.setPixelRatio([.6,1,Math.min(devicePixelRatio,2)][S.qual]);ren.shadowMap.enabled=S.qual==2;spot.castShadow=S.qual==2;resize()}
+function resize(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);
+// ---- world
+const W=[],MC={};const mat=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
+function B(x1,z1,x2,z2,h,c,y0=0,solid=1){const m=new THREE.Mesh(new THREE.BoxGeometry(x2-x1,h,z2-z1),mat(c));m.position.set((x1+x2)/2,y0+h/2,(z1+z2)/2);m.castShadow=m.receiveShadow=true;scene.add(m);let w=null;if(solid){w=[x1,z1,x2,z2];W.push(w)}return{m,w}}
+function plane(x1,z1,x2,z2,y,c,up){const m=new THREE.Mesh(new THREE.PlaneGeometry(x2-x1,z2-z1),mat(c));m.rotation.x=up?-Math.PI/2:Math.PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.receiveShadow=true;scene.add(m)}
+function fl(x1,z1,x2,z2,y,a,b){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle=a;g.fillRect(0,0,64,64);g.fillStyle=b;g.fillRect(0,0,32,32);g.fillRect(32,32,32,32);g.strokeStyle='#0008';g.strokeRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new THREE.Mesh(new THREE.PlaneGeometry(x2-x1,z2-z1),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.receiveShadow=true;scene.add(m)}
+fl(-20,-27,20,3,0,'#58534a','#47433b');plane(-20,3,20,18,0,0x24352a,1);plane(-20,-27,20,3,3.2,0x3a3a40,0);
+const D=[],I=[];
+function wallZ(z,x1,x2,gaps,h=3.2,c=0x8a8478){let a=x1;gaps.sort((p,q)=>p[0]-q[0]);for(const g of gaps){if(g[0]>a)B(a,z-.15,g[0],z+.15,h,c);a=g[1];if(g[2]!==undefined){const d=B(g[0],z-.15,g[1],z+.15,2.4,0x5a3a20);B(g[0],z-.15,g[1],z+.15,.8,c,2.4,0);const o={d,key:g[2],open:0,x:(g[0]+g[1])/2,z};D.push(o);I.push({x:o.x,z,r:2.2,t:'باز کردن در',v:()=>!o.open,f:()=>openDoor(o)})}}if(a<x2)B(a,z-.15,x2,z+.15,h,c)}
+function openDoor(o){if(o.key&&!S.inv.includes(o.key)){sub('قفل است. کلیدش را پیدا کن.');tone(120,.2,'square',.2);return}o.open=1;o.d.m.visible=false;o.d.w.off=1;creak()}
+function wallX(x,z1,z2,c=0x8a8478){B(x-.15,z1,x+.15,z2,3.2,c)}
+wallZ(-3,-20,20,[[-16,-14,''],[-4,-2,'کلید دفتر'],[4,6,''],[15,17,'']]);
+D.forEach(o=>{if(o.key==='')o.key=null});
+wallZ(3,-20,20,[[-2,2]]);wallZ(-13,-20,20,[[15,17,'کلید زیرزمین']]);wallZ(-27,12,20,[]);
+wallZ(18,-20,20,[],3,0x1a1a1a);wallX(-20,-13,18,0x1a1a1a);wallX(20,-27,18,0x1a1a1a);
+[-10,-8,0,2,10,12].forEach(x=>wallX(x,-13,-3));wallX(12,-27,-13);wallX(-20,-13,-3);
+D.forEach(o=>{if(o.key===undefined)o.key=null});
+// props
+B(-20,-12.95,-10,-12.9,1.4,0x1f4a2f,1,0);
+for(let r=0;r<3;r++)for(let c=0;c<3;c++)B(-18.5+c*2.6,-10.5+r*2.2,-17.5+c*2.6,-9.8+r*2.2,.8,0x7a5a3a);
+B(-13,-12.4,-11.2,-11.4,.9,0x5a4030);B(-6,-11.5,-2,-10.5,.9,0x4a3020);B(4,-11,8,-10,.9,0x4a3a2a);B(3,-6,9,-5,.8,0x333);
+B(13,-11,14.5,-9.5,1.2,0x6a5030);B(17,-8,18.5,-6.5,1.2,0x6a5030);B(15.5,-7,16.5,-6,.8,0x6a5030);
+B(13,-26,14.5,-24.5,1.2,0x444);B(18,-22,19.5,-20.5,1.2,0x444);B(14,-18,15.5,-16.5,1,0x333);
+B(10,10,13.5,11,.6,0x6a4a2a);B(-12,8,-10,10,1.2,0x333);
+[[-12,-5.2],[6.5,14.5]].forEach(([a,b])=>{B(a,-2.85,b,-2.4,2,0x2f4a5a);for(let x=a+.5;x<b;x+=.8)B(x,-2.4,x+.02,-2.38,1.8,0x1a2a36,.1,0)});
+[-12,0,12,-15,5,16].forEach((x,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1.2,.08,.3),new THREE.MeshBasicMaterial({color:0xfff2c0}));m.position.set(x,3.15,i<3?0:-8);scene.add(m)});
+B(-19.85,-8,-19.8,-6.5,1,0x8a2a2a,1.2,0);B(-15.2,-12.9,-14.6,-12.85,.6,0xdddddd,2.2,0);B(-9.1,-6,-8.9,-5.5,.4,0x111,1.4,0);plane(14,-24,17,-21,.02,0x5a0a0a,1);
+const RL=new THREE.PointLight(0xff2010,0,14);RL.position.set(16,2.5,-20);scene.add(RL);
+// ---- env upgrade
+const ct=(w,h,f,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t};
+const bm=t=>new THREE.MeshBasicMaterial({map:t});
+{const wm=mat(0x8a8478);wm.color.set(0xffffff);wm.map=ct(256,256,(g,w,h)=>{g.fillStyle='#9b9486';g.fillRect(0,0,w,h);g.fillStyle='#3f5648';g.fillRect(0,h*.55,w,h*.45);g.fillStyle='#d8cfa8';g.fillRect(0,h*.53,w,5);for(let i=0;i<500;i++){g.fillStyle=`rgba(0,0,0,${R()*.08})`;g.fillRect(R()*w,R()*h,1+R()*3,1+R()*30)}const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(0,0,0,.35)');gr.addColorStop(.25,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.4)');g.fillStyle=gr;g.fillRect(0,0,w,h)});wm.needsUpdate=true}
+for(let x=-18;x<=18;x+=4)B(x-.12,-3,x+.12,3,.28,0x2a2a2f,2.92,0);
+const wt=ct(128,64,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#2b3c66');q.addColorStop(1,'#0e1426');g.fillStyle=q;g.fillRect(0,0,w,h);g.fillStyle='#cfe0ff';for(let i=0;i<14;i++)g.fillRect(R()*w,R()*h*.6,1.5,1.5);g.fillStyle='#111';g.fillRect(w/2-2,0,4,h);g.fillRect(0,h/2-2,w,4);g.fillRect(0,0,w,4);g.fillRect(0,h-4,w,4);g.fillRect(0,0,4,h);g.fillRect(w-4,0,4,h)});
+[-14,-8,8,14].forEach(x=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),bm(wt));m.position.set(x,2.35,2.84);m.rotation.y=Math.PI;scene.add(m)});
+const pt=(a,c)=>ct(128,176,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);g.fillStyle='#000a';g.fillRect(8,8,w-16,h-16);g.fillStyle='#e8c36a';g.textAlign='center';g.direction='rtl';g.font='bold 22px Tahoma';a.forEach((s,i)=>g.fillText(s,w/2,50+i*34))});
+[[-18,['مدرسه','سما'],'#7a1a1a'],[.8,['ساکت!','کسی','میشنوه'],'#1a3a5a']].forEach(([x,a,c])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.1),bm(pt(a,c)));m.position.set(x,1.7,-2.84);scene.add(m)});
+{const c=new THREE.Mesh(new THREE.CircleGeometry(.3,20),bm(ct(64,64,g=>{g.fillStyle='#ddd';g.beginPath();g.arc(32,32,30,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=3;g.beginPath();g.moveTo(32,32);g.lineTo(32,10);g.moveTo(32,32);g.lineTo(46,38);g.stroke()})));c.position.set(-19.83,2.6,-4.5);c.rotation.y=Math.PI/2;scene.add(c)}
+for(let r=0;r<3;r++)for(let c=0;c<3;c++){const x=-18.5+c*2.6,z=-9.8+r*2.2;B(x+.2,z+.25,x+.8,z+.75,.45,0x3a2a1a,0,0);B(x+.2,z+.7,x+.8,z+.78,.95,0x3a2a1a,0,0)}
+plane(-2,3,2,18,.012,0x55524a,1);
+[[-16,6],[-15,15],[-6,14],[6,7],[16,6],[15,15],[7,16]].forEach(([x,z])=>{B(x-.25,z-.25,x+.25,z+.25,2.2,0x3a2a1a);[[1.5,2.2,2.9],[1.1,1.8,4.1]].forEach(([r,h,y])=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),mat(0x1c3a22));m.position.set(x,y,z);scene.add(m)})});
+[[-5,8],[5,14]].forEach(([x,z])=>{B(x-.06,z-.06,x+.06,z+.06,3.2,0x222222);const b=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:0xffe6a0}));b.position.set(x,3.35,z);scene.add(b);const l=new THREE.PointLight(0xffd890,.9,13);l.position.set(x,3.3,z);scene.add(l)});
+{const mo=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0xe8eeff,fog:false}));mo.position.set(35,45,90);scene.add(mo);const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<350;i++){const a=R()*6.28,e=.2+R()*1.2;p.push(Math.cos(a)*Math.cos(e)*80,Math.sin(e)*80+10,Math.sin(a)*Math.cos(e)*80)}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.4,fog:false})))}
+[-16,-20,-24].forEach((z,i)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,8,8),mat(0x5a5a60));m.rotation.z=Math.PI/2;m.position.set(16,2.9-i*.15,z);scene.add(m)});
+plane(14,-20,18,-17,.015,0x0c141c,1);
+// characters
+function person(c,h,hc,hr){return person2(c,h,hc,hr)}
+function person2(c,h,hc,hr){hc=hc||0xe0b48c;const g=new THREE.Group(),a=(G,cc,x,y,z)=>{const m=new THREE.Mesh(G,mat(cc));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m},cy=(r1,r2,hh)=>new THREE.CylinderGeometry(r1,r2,hh,10);a(cy(.2,.17,h*.33),c,0,h*.56,0);a(cy(.07,.07,h*.04),hc,0,h*.74,0);[-.1,.1].forEach(x=>{a(cy(.075,.06,h*.5),0x23232f,x,h*.25,0);a(cy(.05,.045,h*.33),c,x*2.7,h*.55,0);a(new THREE.SphereGeometry(.05,8,6),hc,x*2.7,h*.38,0)});const hd=a(new THREE.SphereGeometry(.11,14,10),hc,0,h*.8,0);hd.scale.set(1,1.2,1.05);a(new THREE.SphereGeometry(.115,14,8,0,6.3,0,1.6),hr||0x1a1410,0,h*.81,-.01).scale.set(1,1.15,1.1);[-.04,.04].forEach(x=>a(new THREE.SphereGeometry(.014,6,5),0x111111,x,h*.805,.105));scene.add(g);return g}
+function personOld(c,h,hc){const g=new THREE.Group(),a=(w,hh,d,y,cc)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat(cc));m.position.y=y;g.add(m)};a(.6,h*.5,.35,h*.45,c);a(.5,h*.25,.3,h*.125,0x222233);const hd=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),mat(hc||0xe0b48c));hd.position.y=h*.8;g.add(hd);scene.add(g);return g}
+const saman=person(0x3a6ab0,1.75),teacher=person(0x6a4a30,1.7,0xd9a880),nadari=person(0x556655,1.7,0xc99a70),mansour=person(0xb04040,2.3),maj=person(0x111111,2.1,0xc0b0a0);
+saman.position.set(-17,0,-6);teacher.position.set(-12,0,-11);nadari.position.set(8,0,0);const moh=person(0x4a3a2a,1.78,0xd0a078,0x888888);moh.position.set(-7,0,-.5);mansour.visible=maj.visible=false;
+[-.07,.07].forEach(x=>{const e=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.03),new THREE.MeshBasicMaterial({color:0xff2222}));e.position.set(x,2.1*.8,.108);maj.add(e)});
+// items
+const items=[{n:'کلید دفتر',x:12,z:10.5,y:.8,vis:()=>S.q>=2,after:()=>{if(S.q==2)S.q=3}},{n:'کلید زیرزمین',x:-4,z:-12.2,y:1,vis:()=>S.q>=3,after:()=>{S.q=4;startChase()}},{n:'مدارک مخفی',x:16,z:-25.5,y:.5,vis:()=>S.q>=5,after:()=>{S.q=6;finish()}}];
+items.forEach(it=>{it.m=new THREE.Mesh(new THREE.BoxGeometry(.3,.12,.15),new THREE.MeshBasicMaterial({color:0xffd24a}));it.m.position.set(it.x,it.y,it.z);scene.add(it.m);
+I.push({x:it.x,z:it.z,r:1.8,t:'برداشتن '+it.n,v:()=>!S.inv.includes(it.n)&&it.vis(),f:()=>{S.inv.push(it.n);tone(600,.2,'triangle',.3,1000);sub('برداشتی: '+it.n);it.after();hudUp();save()}})});
+// npc interactions
+let dq=[],di=0,dtm;
+function showD(){clearTimeout(dtm);const e=$('sub');if(di>=dq.length){dq=[];e.style.display='none';return}e.textContent=dq[di]+(di<dq.length-1?'  ◀':'  ✓');e.style.display='block';clearTimeout(st);dtm=setTimeout(nextD,20000)}
+function nextD(){if(!dq.length){$('sub').style.display='none';return}di++;showD()}
+const say=a=>{dq=a;di=0;showD()};
+$('sub').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();nextD()});
+I.push({x:-17,z:-6,r:2.5,t:'صحبت با پارسا',v:()=>1,f:()=>{face(saman);if(S.q==0){say(['پارسا: سلام! تو همون دانش‌آموز جدیدی؟','پارسا: مدرسه اسرار داره… از زیرزمینش صدا میاد.','پارسا: یه پسر هست قدش ۱۹۰ سانته! یهو ظاهر میشه.','پارسا: هر وقت دیدیش برگرد تو کلاس ۱۱/۵. اونجا امنه!','پارسا: برو با معلم جغرافیا حرف بزن، یه نقشه مرموز داره.']);S.q=1;hudUp();save()}else say([S.q<4?'پارسا: مراقب آقای مجیدی باش!':'پارسا: زیرزمین از انباره. مواظب باش.'])}});
+I.push({x:-12,z:-10.5,r:2.5,t:'صحبت با معلم جغرافیا',v:()=>1,f:()=>{face(teacher);if(S.q==0)say(['معلم: برو اول با هم‌کلاسی‌هات آشنا شو.']);else if(S.q==1){say(['معلم: جغرافیدان مگه خسته میشه؟!','معلم: این نقشه رو بگیر. برو سیاه‌چال، درش پشت انباره.','معلم: کلید دفتر مدیر تو حیاط افتاده، ولی خودت رو به مدیر نشون نده…']);S.inv.push('نقشه مرموز');S.q=2;hudUp();save()}else say(['معلم: جغرافیدان مگه خسته میشه؟!'])}});
+I.push({x:8,z:0,r:2.5,t:'صحبت با دامیار',v:()=>1,f:()=>{face(nadari);say([S.q<4?'دامیار: شب‌ها تو راهرو صدا میاد. دنبال کلید باش.':S.q<6?'دامیار: در انبار آخرش زیرزمینه. زود برو.':'دامیار: دیگه خیلی چیز دونستی.'])}});
+I.push({x:0,z:0,r:3,t:'صحبت با منصور',v:()=>M.on,f:()=>{if(M.talk)return;M.talk=1;say(['منصور: داداش قدم ۱۹۰ها!','منصور: یه عکس از شکمت بگیرم؟ برای آرشیو!','(منصور ناگهان ناپدید شد…)']);setTimeout(()=>{M.on=0;mansour.visible=false;M.t=25+R()*20;if(!S.inv.includes('عکس شکم')){S.inv.push('عکس شکم');S.seen=1;hudUp();save()}},9800)}});
+const face=o=>{o.rotation.y=Math.atan2(P.x-o.position.x,P.z-o.position.z)};
+// mansour & majidi
+const M={on:0,t:20,talk:0,life:0};let chase=0,flick=0;
+function startChase(){chase=1;maj.visible=true;maj.position.set(4,0,0);sting();say(['صدایی از پشتت: «پول می‌خوام برای ماشین جدید!»','فرار کن! برو به کلاس ۱۱/۵!'])}
+function endChase(){chase=0;maj.visible=false}
+function caught(){if(window.cg)return;window.cg=1;setTimeout(()=>window.cg=0,1500);endChase();M.on=0;mansour.visible=false;if(S.moh==2){S.moh=3;moh.position.set(-7,0,-.5);$('warn').style.display='none'}$('fade').style.opacity=1;sting();setTimeout(()=>{P.x=-15;P.z=-6;$('fade').style.opacity=0;sub('خودت را در کلاس پیدا کردی… کلید هنوز همراهته.')},900)}
+function finish(){setTimeout(()=>{state='end';$('end').classList.add('on');$('hud').style.display='none';$('tc').style.display='none';document.exitPointerLock&&document.exitPointerLock()},1500);hudUp()}
+// ---- collision
+function col(x,z,r){for(const b of W){if(b.off)continue;const cx=Math.max(b[0],Math.min(x,b[2])),cz=Math.max(b[1],Math.min(z,b[3])),dx=x-cx,dz=z-cz,d=dx*dx+dz*dz;if(d<r*r&&d>1e-6){const l=Math.sqrt(d),p=r-l;x+=dx/l*p;z+=dz/l*p}}return[x,z]}
+// ---- HUD
+let st;function sub(t,ms=3200){const e=$('sub');e.textContent=t;e.style.display='block';clearTimeout(st);st=setTimeout(()=>e.style.display='none',ms)}
+function hudUp(){$('obj').textContent='هدف: '+OBJ[Math.min(S.q,6)];$('inv').textContent=S.inv.length?'کیف: '+S.inv.join('، '):''}
+const mm=$('mm').getContext('2d');
+function drawMM(){mm.clearRect(0,0,90,100);mm.fillStyle='#ccc';const s=2.2,X=x=>(x+20)*s+1,Z=z=>(z+27)*s+1;W.forEach(b=>{if(!b.off)mm.fillRect(X(b[0]),Z(b[1]),Math.max(1.5,(b[2]-b[0])*s),Math.max(1.5,(b[3]-b[1])*s))});mm.fillStyle='#f33';mm.beginPath();mm.arc(X(P.x),Z(P.z),3,0,7);mm.fill();if(chase){mm.fillStyle='#fa0';mm.fillRect(X(maj.position.x)-2,Z(maj.position.z)-2,4,4)}}
+// ---- input
+const K={};let joy={x:0,y:0},jid=null,lid=null,jo=[0,0],lp=[0,0];
+addEventListener('keydown',e=>{K[e.code]=1;if((e.code=='Enter'||e.code=='KeyE')&&state=='play'){dq.length?nextD():e.code=='KeyE'&&interact()}if(e.code=='KeyC')P.crouch^=1;if(e.code=='Space')slide();if(e.code=='KeyM'&&state=='play')$('mm').style.display=$('mm').style.display=='none'?'block':'none'});
+addEventListener('keyup',e=>K[e.code]=0);
+document.addEventListener('mousemove',e=>{if(state=='play'&&document.pointerLockElement)look(e.movementX*.0025,e.movementY*.0025)});
+cv.addEventListener('click',()=>{if(state=='play'&&!touch&&!document.pointerLockElement)cv.requestPointerLock&&cv.requestPointerLock()});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state=='play'&&!touch)pause()});
+function look(dx,dy){P.yaw-=dx*S.sens;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy*S.sens))}
+document.addEventListener('touchstart',e=>{if(state!='play')return;for(const t of e.changedTouches){if(t.target.closest('button,#sub'))continue;if(t.clientX<innerWidth*.4&&jid===null){jid=t.identifier;jo=[t.clientX,t.clientY];const b=$('jb');b.style.display='block';b.style.left=t.clientX+'px';b.style.top=t.clientY+'px'}else if(lid===null&&t.clientX>=innerWidth*.4){lid=t.identifier;lp=[t.clientX,t.clientY]}}e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===jid){let dx=(t.clientX-jo[0])/50,dy=(t.clientY-jo[1])/50,l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}joy={x:dx,y:dy};$('jk').style.transform=`translate(${dx*30}px,${dy*30}px)`}else if(t.identifier===lid){look((t.clientX-lp[0])*.005,(t.clientY-lp[1])*.005);lp=[t.clientX,t.clientY]}}e.preventDefault()},{passive:false});
+const tend=e=>{for(const t of e.changedTouches){if(t.identifier===jid){jid=null;joy={x:0,y:0};$('jb').style.display='none';$('jk').style.transform=''}if(t.identifier===lid)lid=null}};
+document.addEventListener('touchend',tend);document.addEventListener('touchcancel',tend);
+const press=(id,f,u)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();au();f()});u&&['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,u))};
+press('bI',()=>interact());press('bR',()=>P.run=1,()=>P.run=0);press('bC',()=>P.crouch^=1);press('bP',()=>pause());
+let near=null;
+function interact(){if(near)near.f()}
+// ---- flow
+const sh=id=>{document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));id&&$(id).classList.add('on')};
+function hasSave(){try{return!!localStorage.getItem('sama')}catch(e){return false}}
+function save(){try{localStorage.setItem('sama',JSON.stringify({q:S.q,inv:S.inv,x:P.x,z:P.z,s:S.seen}))}catch(e){}}
+function apply(){items.forEach(it=>it.m.visible=!S.inv.includes(it.n)&&it.vis());}
+function begin(load){au();bell();let d=null;if(load)try{d=JSON.parse(localStorage.getItem('sama'))}catch(e){}
+ S.moh=0;moh.position.set(-7,0,-.5);$('warn').style.display='none';P.sl=0;P.st=1;S.q=d?d.q:0;S.inv=d?d.inv:[];S.seen=d?d.s:0;P.x=d?d.x:0;P.z=d?d.z:14;P.yaw=0;P.pitch=0;endChase();M.on=0;mansour.visible=false;
+ D.forEach(o=>{const was=o.key&&S.inv.includes(o.key)&&((o.key=='کلید دفتر'&&S.q>=3)||(o.key=='کلید زیرزمین'&&S.q>=5));o.open=!!was;o.d.m.visible=!was;o.d.w.off=was?1:0});
+ state='play';sh();$('hud').style.display='block';$('tc').style.display=touch?'block':'none';hudUp();
+ try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
+ if(!d)intro();if(0)say(['شب است. تازه وارد مدرسه سما شده‌ای…','برو داخل و کلاس ۱۱/۵ را پیدا کن.'])}
+function intro(){const t=$('ttl');t.innerHTML='فصل ۱<br>دانش‌آموز جدید';t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2800);maj.visible=true;maj.position.set(1.2,0,11.3);maj.rotation.y=Math.atan2(P.x-1.2,P.z-11.3);sting();say(['شب است. موقع ثبت‌نام، مدیر مدرسه جلویت سبز می‌شود…','آقای مجیدی: «بچه‌های انسانی کصخلن!»','آقای مجیدی: «پول می‌خوام برای ماشین جدید!»','برو داخل و کلاس ۱۱/۵ را پیدا کن.']);setTimeout(()=>{if(!chase)maj.visible=false},10500)}
+function slide(){if(state=='play'&&P.sl<=0&&P.cd<=0&&lL>.1&&!P.crouch&&P.st>.1){P.sl=.8;P.cd=1.5;P.sf=lF;P.sr=lR;P.st-=.1;tone(220,.5,'sine',.06,60)}}
+I.push({x:-7,z:-.5,r:3,t:'صحبت با آقای محمدیان',v:()=>S.moh!=2,f:()=>{face(moh);if(!S.moh){state='choice';document.exitPointerLock&&document.exitPointerLock();$('chq').textContent='محمدیان: پسرم، زیارت عاشورا نمیای؟';$('ch').style.display='flex'}else say([S.moh==1?'محمدیان: خدا قبول کنه.':'محمدیان: دفعه بعد حتماً بیا ها!'])}});
+$('ch1').onclick=()=>{$('ch').style.display='none';state='play';S.moh=1;say(['محمدیان: آفرین! خدا قبول کنه.'])};
+$('ch2').onclick=()=>{$('ch').style.display='none';state='play';S.moh=2;sting();say(['محمدیان: چــی؟! وایسا ببینم!']);$('warn').textContent='برو سر کلاس!';$('warn').style.display='block'};
+press('bS',slide);
+function pause(){if(state!='play')return;state='pause';sh('pause');document.exitPointerLock&&document.exitPointerLock();save()}
+$('mS').onclick=()=>begin(0);$('mC').onclick=()=>begin(1);$('c1').onclick=()=>begin(0);
+$('pR').onclick=()=>{state='play';sh();au()};$('pS').onclick=()=>{prev='pause';sh('set')};$('pM').onclick=()=>{state='menu';$('hud').style.display='none';$('tc').style.display='none';sh('menu')};$('eM').onclick=()=>{state='menu';sh('menu')};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g=='back')sh(prev=='pause'?'pause':'menu');else{prev=state=='pause'?'pause':'menu';sh(g)}});
+$('q').onchange=e=>{S.qual=+e.target.value;setQ()};$('vol').oninput=e=>{S.vol=+e.target.value;mg&&(mg.gain.value=S.vol)};$('sens').oninput=e=>S.sens=+e.target.value;
+$('mC').disabled=!hasSave();
+// ---- loop
+let last=performance.now(),stepD=0,blk=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(state=='play'){
+  let f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-joy.y,r=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+joy.x;
+  const l=Math.hypot(f,r);if(l>1){f/=l;r/=l}
+  const inC=P.x<-10&&P.x>-20&&P.z<-3.3&&P.z>-13,fear=chase||M.on||S.moh==2,run=(K.ShiftLeft||K.ShiftRight||P.run)&&!P.crouch&&P.st>0;let sp=P.crouch?1.5:run?5.6:3.2;lF=f;lR=r;lL=l;P.cd-=dt;P.st=Math.max(0,Math.min(1,P.st+((run&&l>.1)?-.22:.12)*dt));$('stb').style.width=P.st*100+'%';if(P.sl>0){P.sl-=dt;f=P.sf;r=P.sr;sp=2+7*Math.max(0,P.sl)/.8}
+  const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  let nx=P.x+(-sy*f+cy*r)*sp*dt,nz=P.z+(-cy*f-sy*r)*sp*dt;[P.x,P.z]=col(nx,nz,.35);
+  if(l>.1){P.bob+=dt*sp*2.2;stepD+=sp*dt;if(stepD>1.6){stepD=0;tone(70+R()*15,.06,'sine',.04)}}
+  const ey=(P.sl>0?.7:P.crouch?1.0:1.6)+Math.sin(P.bob)*.04+(fear?(R()-.5)*.03:0);
+  cam.position.set(P.x,ey,P.z);cam.rotation.set(P.pitch,P.yaw,0);
+  // lights
+  blk-=dt;if(blk<-30-R()*20){blk=1.2}
+  const off=blk>0||chase&&R()<.1;HL.forEach(h=>h.intensity=off?0:(R()<.004?.2:.6));
+  if(fear){hbT-=dt;if(hbT<0){hbT=.62;tone(52,.15,'sine',.32);setTimeout(()=>tone(46,.15,'sine',.24),170)}}$('red').style.opacity=fear?.55+Math.sin(now/180)*.25:0;spot.intensity=fear&&R()<.08?.6:2.2;RL.intensity=P.z<-14?(R()<.08?.15:1.2):0;
+$('zn').textContent=P.z>3?'📍 حیاط':P.z<-13?'📍 سیاه‌چال':P.z>-3?'📍 راهرو':P.x<-10?'📍 کلاس ۱۱/۵ ✅ امن':P.x>12?'📍 انبار':P.x>2&&P.x<10?'📍 اتاق معلمان':P.x>-8&&P.x<0?'📍 دفتر مدیر':'📍 راهرو';
+// basement trigger
+  if(S.q==4&&P.z<-14.5&&P.x>12){S.q=5;hudUp();say(['زیرزمین… صداهای عجیبی می‌آید.','مدارک باید اینجا باشند.'])}
+  // majidi
+  if(chase){const dx=P.x-maj.position.x,dz=P.z-maj.position.z,d=Math.hypot(dx,dz);maj.position.x+=dx/d*4.6*dt;maj.position.z+=dz/d*4.6*dt;maj.rotation.y=Math.atan2(dx,dz);
+   if(d<1.1&&P.sl<=0)caught();else if(P.x<-10&&P.z<-3.3&&P.z>-13){endChase();say(['در کلاس امن است. مجیدی ناپدید شد…'])}}
+  // mansour
+  if(S.moh==2){const dx=P.x-moh.position.x,dz=P.z-moh.position.z,d=Math.hypot(dx,dz);moh.position.x+=dx/d*3.7*dt;moh.position.z+=dz/d*3.7*dt;moh.rotation.y=Math.atan2(dx,dz);if(inC){S.moh=3;moh.position.set(-7,0,-.5);$('warn').style.display='none';say(['محمدیان: خیلی خب… این بار بخشیدمت.'])}else if(d<1.1&&P.sl<=0){caught();sub('محمدیان تو را گرفت!')}}
+if(!chase){M.t-=dt;if(!M.on&&M.t<0&&S.q>0&&P.z>-3){M.on=1;M.talk=0;M.life=16;mansour.visible=true;mansour.position.set(Math.max(-19,Math.min(19,P.x+(R()<.5?-1:1)*6)),0,Math.max(-2,Math.min(16,P.z+(R()-.5)*3)));sting();sub('منصور: داداش قدم ۱۹۰ها! (برگرد کلاس ۱۱/۵!)')}}
+  if(M.on){const dx=P.x-mansour.position.x,dz=P.z-mansour.position.z,d=Math.hypot(dx,dz);mansour.rotation.y=Math.atan2(dx,dz);if(!M.talk){mansour.position.x+=dx/d*3.3*dt;mansour.position.z+=dz/d*3.3*dt;if(d<.9&&P.sl<=0)caught()}if(inC){M.on=0;mansour.visible=false;M.t=20+R()*20;sub('در کلاس امنی. منصور ناپدید شد…')}M.life-=dt;if(M.life<0&&!M.talk){M.on=0;mansour.visible=false;M.t=20+R()*20}}
+  // interact target
+  near=null;let bd=99;for(const o of I){if(!o.v())continue;const d=Math.hypot(o.x-P.x,o.z-P.z);if(d<o.r&&d<bd){bd=d;near=o}}
+  const pr=$('pr');if(near){pr.style.display='block';pr.textContent=(touch?'':'[E] ')+near.t}else pr.style.display='none';
+  items.forEach(it=>{it.m.visible=!S.inv.includes(it.n)&&it.vis();it.m.rotation.y+=dt*2});
+  [saman,teacher,nadari,...(S.moh==2?[]:[moh])].forEach(n=>{if(Math.hypot(n.position.x-P.x,n.position.z-P.z)<4)face(n)});
+  flick+=dt;if(flick>5){flick=0;save()}drawMM()}
+ ren.render(scene,cam)}
+setQ();requestAnimationFrame(loop);
+</script></body></html>
